@@ -212,7 +212,7 @@ pub fn read_kepler_fb_bytes(mut read32: impl FnMut(u32) -> Option<u32>) -> Optio
     let num_fbps = rd(KEPLER_NUM_FBPS)?;
     let num_fbpas = rd(KEPLER_NUM_FBPAS)?;
     let fbpa_override = rd(KEPLER_FBPA_OVERRIDE)?;
-    if num_fbps == 0 || num_fbps > 64 || num_fbpas == 0 || num_fbpas > 64 {
+    if num_fbps == 0 || num_fbps > 64 || num_fbpas == 0 || num_fbpas > u32::BITS {
         return None;
     }
     let mut total_mb = 0u64;
@@ -1903,6 +1903,18 @@ mod tests {
                 _ => None,
             }),
             Some(1024u64 << 20)
+        );
+        // NUM_FBPAS exceeding the 32-bit override bitmap width must reject
+        // rather than panic on `1u32 << fbpa`.
+        assert_eq!(
+            read_vram_bytes(VramSizing::Kepler, |reg| match reg {
+                0x0002_2438 => Some(1),
+                0x0002_243c => Some(33),
+                0x0002_2554 => Some(0xffff_fffe),
+                0x0011_020c => Some(0x400),
+                _ => None,
+            }),
+            None
         );
     }
 }
