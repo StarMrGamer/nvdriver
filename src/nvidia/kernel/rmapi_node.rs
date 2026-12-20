@@ -3986,6 +3986,10 @@ pub(crate) unsafe fn activate_legacy_runtime(
     vram_bytes: u64,
     vram_probed: bool,
 ) -> Result<(), i32> {
+    if profile.id.is_kepler() {
+        // The pre-GSP boot path refuses Kepler; keep this entry fail-closed too.
+        return Err(-95);
+    }
     // SAFETY: The RM API lock keeps the node and PCI registration live. The node guard
     // serializes the facts and engine borrows. Only owned snapshots cross the unlock.
     unsafe {
