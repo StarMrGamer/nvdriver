@@ -33,6 +33,7 @@ extern void nv_rs_gpu_pm_resume_fail(void *storage);
 extern bool nv_rs_gpu_pm_is_suspended(const void *storage);
 extern bool nv_rs_gpu_pm_is_runtime_suspended(const void *storage);
 extern bool nv_rs_gpu_pm_has_resume_failed(const void *storage);
+extern bool nv_rs_gpu_is_diagnostic_only(const void *storage);
 extern int nv_rs_gpu_pm_runtime_suspend(void *storage, bool runtime_was_active);
 extern int nv_rs_gpu_pm_runtime_resume_begin(void *storage, u32 *out_flags);
 extern void nv_rs_gpu_pm_runtime_resume_finish(void *storage);
@@ -694,16 +695,18 @@ static int nv_rs_pm_power_on_and_verify(struct device *dev,
         }
     }
     was_revoked = nv_rs_pci_clear_suspend_dma_revoked(lease);
-    error = nv_rs_pci_bus_master(lease, true);
-    if (error) {
-        if (was_revoked)
-            nv_rs_pci_revoke_bus_master_for_suspend(lease);
-        nv_rs_pci_put(lease);
-        dev_err(dev,
-                "PM resume Bus Master restore via PCI lease failed (gpu_id=0x%08x, err=%d); leaving device in D3hot with bus mastering disabled\n",
-                gpu_id, error);
-        nv_rs_pm_return_to_d3hot(pdev, true);
-        return -EIO;
+    if (!nv_rs_gpu_is_diagnostic_only(gpu)) {
+        error = nv_rs_pci_bus_master(lease, true);
+        if (error) {
+            if (was_revoked)
+                nv_rs_pci_revoke_bus_master_for_suspend(lease);
+            nv_rs_pci_put(lease);
+            dev_err(dev,
+                    "PM resume Bus Master restore via PCI lease failed (gpu_id=0x%08x, err=%d); leaving device in D3hot with bus mastering disabled\n",
+                    gpu_id, error);
+            nv_rs_pm_return_to_d3hot(pdev, true);
+            return -EIO;
+        }
     }
     nv_rs_pci_put(lease);
     if (out_was_revoked)
@@ -1180,18 +1183,20 @@ static pci_ers_result_t nv_rs_aer_slot_reset(struct pci_dev *pdev)
                 }
                 was_revoked = nv_rs_pci_clear_suspend_dma_revoked(lease);
             }
-            bm_err = nv_rs_pci_bus_master(lease, true);
-            if (bm_err) {
-                if (was_revoked)
-                    nv_rs_pci_revoke_bus_master_for_suspend(lease);
-                nv_rs_pci_put(lease);
-                pci_clear_master(pdev);
-                if (pci_is_enabled(pdev))
-                    pci_disable_device(pdev);
-                dev_err(&pdev->dev,
-                        "nvidia_rs: AER slot_reset Bus Master restore via PCI lease failed (gpu_id=0x%08x, err=%d); disconnecting device\n",
-                        gpu_id, bm_err);
-                return PCI_ERS_RESULT_DISCONNECT;
+            if (!nv_rs_gpu_is_diagnostic_only(nv_rs_gpu_owner_state(owner))) {
+                bm_err = nv_rs_pci_bus_master(lease, true);
+                if (bm_err) {
+                    if (was_revoked)
+                        nv_rs_pci_revoke_bus_master_for_suspend(lease);
+                    nv_rs_pci_put(lease);
+                    pci_clear_master(pdev);
+                    if (pci_is_enabled(pdev))
+                        pci_disable_device(pdev);
+                    dev_err(&pdev->dev,
+                            "nvidia_rs: AER slot_reset Bus Master restore via PCI lease failed (gpu_id=0x%08x, err=%d); disconnecting device\n",
+                            gpu_id, bm_err);
+                    return PCI_ERS_RESULT_DISCONNECT;
+                }
             }
             nv_rs_pci_put(lease);
             if (was_revoked)

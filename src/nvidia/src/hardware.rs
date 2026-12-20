@@ -455,6 +455,12 @@ pub fn product(device: u16, subvendor: u16, subdevice: u16) -> Option<&'static P
         .chain(KEPLER_PRODUCTS.iter())
         .find(|p| p.device == device)
 }
+/// Returns true when `device` is in the 470.256.02-derived Kepler GK10x
+/// diagnostic-only overlay (not in the pinned 580.178.04 product matrix).
+pub fn is_kepler_device(device: u16) -> bool {
+    KEPLER_PRODUCTS.iter().any(|p| p.device == device)
+}
+
 /// Original rm_is_supported_pci_device legacy blacklist. Unknown current IDs may pass.
 pub fn pci_admitted(
     class: u8,
