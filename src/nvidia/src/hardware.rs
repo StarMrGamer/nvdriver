@@ -477,6 +477,12 @@ fn kepler_product(device: u16) -> Option<&'static Product> {
 pub fn is_kepler_device(device: u16) -> bool {
     kepler_product(device).is_some()
 }
+/// Whether probe may take an admitted device. Kepler GK10x is diagnostic-only (first open
+/// returns `-EOPNOTSUPP`), so it needs both `hardware_inventory=1` and a `pci_target` that
+/// names the card: with the `*` default a working driver must stay free to bind it.
+pub fn claim_allowed(device: u16, inventory: bool, named: bool) -> bool {
+    !is_kepler_device(device) || (inventory && named)
+}
 
 /// Original rm_is_supported_pci_device legacy blacklist. Unknown current IDs may pass.
 pub fn pci_admitted(
@@ -1153,6 +1159,18 @@ mod tests {
                     device_name(device, subvendor, subdevice)
                 );
             }
+        }
+    }
+    #[test]
+    fn kepler_is_claimed_only_when_named_with_inventory() {
+        const NVS_510: u16 = 0x0ffd;
+        const V100_SXM2: u16 = 0x1db1;
+        for (inventory, named) in [(false, false), (false, true), (true, false), (true, true)] {
+            assert_eq!(
+                super::claim_allowed(NVS_510, inventory, named),
+                inventory && named
+            );
+            assert!(super::claim_allowed(V100_SXM2, inventory, named));
         }
     }
 }

@@ -22,7 +22,7 @@
 #include "hwmon_adapter.h"
 #include "acpi_power_adapter.h"
 extern bool nv_rs_pci_admitted(u8 class, u32 subclass, u16 vendor, u16 device,
-                               u16 subvendor, u16 subdevice);
+                               u16 subvendor, u16 subdevice, bool named);
 extern int nv_rs_gpu_pm_suspend_begin(void *storage, u32 action,
                                       bool runtime_was_active, u32 *out_gpu_id);
 extern void nv_rs_gpu_pm_suspend_rollback(void *storage);
@@ -164,7 +164,8 @@ static int nv_rs_probe(struct pci_dev *pdev, const struct pci_device_id *id)
 #endif
     if (!nv_rs_pci_admitted((pdev->class >> 16) & 0xff,
             (pdev->class >> 8) & 0xff, pdev->vendor, pdev->device,
-            pdev->subsystem_vendor, pdev->subsystem_device)) {
+            pdev->subsystem_vendor, pdev->subsystem_device,
+            strcmp(pci_target, "*") != 0)) {
         dev_info(&pdev->dev,
                  "nvdriver: pci_admitted rejected class=0x%02x subclass=0x%02x vendor=0x%04x device=0x%04x subsys=0x%04x:0x%04x\n",
                  (pdev->class >> 16) & 0xff, (pdev->class >> 8) & 0xff,

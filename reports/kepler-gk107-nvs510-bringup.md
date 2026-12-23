@@ -98,8 +98,8 @@ reappeared, and `0000:05:00.0` remained on `nvidia_rs` throughout.
 
 These are the parameters of the NVS 510 run, for a host where no other GPU uses
 `nvidia_rs`. Only do this on a GPU that drives no display. Set `BDF` to the Kepler
-card: `hardware_inventory=1` applies to the whole module, so the default
-`pci_target=*` would let it claim every free GK10x card.
+card: the module claims a GK10x card only when `pci_target` names it and
+`hardware_inventory=1` is set. The default `pci_target=*` claims none.
 
 ```sh
 BDF=0000:01:00.0
