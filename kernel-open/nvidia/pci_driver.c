@@ -695,8 +695,9 @@ static int nv_rs_pm_power_on_and_verify(struct device *dev,
             return -EIO;
         }
     }
-    was_revoked = nv_rs_pci_clear_suspend_dma_revoked(lease);
+    /* A diagnostic-only GPU keeps Bus Master off, so its DMA stays revoked too. */
     if (!nv_rs_gpu_is_diagnostic_only(gpu)) {
+        was_revoked = nv_rs_pci_clear_suspend_dma_revoked(lease);
         error = nv_rs_pci_bus_master(lease, true);
         if (error) {
             if (was_revoked)
@@ -1167,6 +1168,7 @@ static pci_ers_result_t nv_rs_aer_slot_reset(struct pci_dev *pdev)
             return PCI_ERS_RESULT_DISCONNECT;
         }
         {
+            bool diagnostic_only = nv_rs_gpu_is_diagnostic_only(nv_rs_gpu_owner_state(owner));
             bool was_revoked = false;
             int bm_err;
 
@@ -1182,9 +1184,11 @@ static pci_ers_result_t nv_rs_aer_slot_reset(struct pci_dev *pdev)
                             gpu_id);
                     return PCI_ERS_RESULT_DISCONNECT;
                 }
-                was_revoked = nv_rs_pci_clear_suspend_dma_revoked(lease);
+                /* A diagnostic-only GPU keeps Bus Master off, so its DMA stays revoked too. */
+                if (!diagnostic_only)
+                    was_revoked = nv_rs_pci_clear_suspend_dma_revoked(lease);
             }
-            if (!nv_rs_gpu_is_diagnostic_only(nv_rs_gpu_owner_state(owner))) {
+            if (!diagnostic_only) {
                 bm_err = nv_rs_pci_bus_master(lease, true);
                 if (bm_err) {
                     if (was_revoked)

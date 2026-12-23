@@ -79,7 +79,7 @@ Observed with `pci_target=0000:07:00.0 hardware_inventory=1 bringup=0 runtime_en
 |---|---|
 | `PMC_BOOT_0` `0x000000` | `0x0e73d0a2` → arch `0x0e0`, impl `0x7` (GK107) |
 | `PMC_BOOT_42` `0x000a00` | `0x0e7a203d` → arch `0x0e`, impl `0x7` |
-| `0x0000a8` Maxwell-era word | `0x0bad0011f` (unimplemented, as expected) |
+| `0x0000a8` Maxwell-era word | `0xbad0011f` (unimplemented, as expected) |
 | PTOP FBP / FBPA / override `0x22438` / `0x2243c` / `0x22554` | `2` / `2` / `0` |
 | `NV_PFBPA_CSTATUS` `0x11020c`, `0x11120c` | `0x400`, `0x400` MiB (2 GiB total) |
 | Broadcast `0x10f20c`; beyond-count mirrors `0x11d/e/f20c` | `0x400`; not counted |

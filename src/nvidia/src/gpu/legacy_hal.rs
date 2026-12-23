@@ -328,10 +328,12 @@ pub mod chip {
     /// Maxwell/Pascal, `0x000a00` for Kepler) into a chip profile. `boot_0[28:24]`
     /// is arch (`0x0e` Kepler, `0x11`/`0x12`/`0x13` Maxwell/Pascal) and
     /// `boot_0[23:20]` is impl; when `boot_42` is populated, `boot_42[28:24]` /
-    /// `[23:20]` carry the same fields. GK107's `0xa8` reads `0xbad0011f`, so
-    /// Kepler identity comes from `boot_0` or the `0xa00` word, never `0xa8`.
+    /// `[23:20]` carry the same fields. A `boot_42` that is not a register value is
+    /// ignored: GK107's `0xa8` reads `0xbad0011f`, so Kepler identity comes from
+    /// `boot_0` or the `0xa00` word, never `0xa8`.
     pub fn profile_for_pmc_boot(boot0: u32, boot42: u32) -> Option<&'static ChipProfile> {
-        let word = if (boot42 >> 24) & 0x1f != 0 {
+        let readable = boot42 != u32::MAX && (boot42 >> 20) != 0xbad;
+        let word = if readable && (boot42 >> 24) & 0x1f != 0 {
             boot42
         } else {
             boot0
@@ -2392,6 +2394,11 @@ mod tests {
                 id
             );
             assert_eq!(chip::profile_for_hal_index(hal).unwrap().id, id);
+        }
+        // The NVS 510 words: `0xa8` is an error value there and must not hide `boot_0`.
+        for unreadable in [0xbad0_011f, u32::MAX] {
+            let profile = chip::profile_for_pmc_boot(0x0e73_d0a2, unreadable);
+            assert_eq!(profile.unwrap().id, chip::ChipId::Gk107);
         }
         // Kepler capability fields never enter Maxwell/Pascal paths.
         assert!(chip::profile_for_arch_impl(0x11, 0x07).unwrap().id == chip::ChipId::Gm107);

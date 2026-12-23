@@ -191,7 +191,7 @@ pub const KEPLER_NUM_FBPAS: u32 = MAXWELL_NUM_FBPAS;
 pub const KEPLER_FBPA_OVERRIDE: u32 = 0x0002_2554;
 /// Unicast `NV_PFBPA_CSTATUS` of FBPA 0 and the per-FBPA stride. The same
 /// `((0x110 + i) << 12) + 0x20c` formula as Maxwell (`_nv045583rm`, 580), measured on
-/// GK107M silicon (`0x11020c`/`0x11120c` = `0x400` MiB each, FBPA2 unimplemented).
+/// GK107 silicon (`0x11020c`/`0x11120c` = `0x400` MiB each, FBPA2 unimplemented).
 pub const KEPLER_FBPA_CSTATUS: u32 = MAXWELL_FBPA_CSTATUS;
 pub const KEPLER_FBPA_STRIDE: u32 = MAXWELL_FBPA_STRIDE;
 pub const KEPLER_FBPA_CSTATUS_MB_MASK: u32 = MAXWELL_FBPA_CSTATUS_MB_MASK;

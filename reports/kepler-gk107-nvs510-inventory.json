@@ -10,7 +10,7 @@
     "pmc_boot_0": "0x0e73d0a2",
     "pmc_boot_1": "0x00000000",
     "pmc_boot_42_0xa00": "0x0e7a203d",
-    "legacy_0xa8": "0x0bad0011f",
+    "legacy_0xa8": "0xbad0011f",
     "pmc_intr_en_0": "0x00000000",
     "pmc_intr_en_1": "0x00000000",
     "pmc_enable": "0xfc37b1ff"
