@@ -3,8 +3,12 @@
 //! The word format is the one GV100 uses, so the chains come from
 //! [`super::engine_discovery`]. What differs is the content: GK107 has an ENUM and an
 //! ENGINE_TYPE word per engine and no DATA word, and numbers its copy and video engines with
-//! one type each. The field layout and type numbers are those of nouveau
-//! `nvkm/subdev/top/gk104.c`; they have not been checked against 470.256.02.
+//! one type each.
+//!
+//! Layout and types are those of 470.256.02 `nv-kernel.o_binary`: `_nv020317rm` splits the
+//! words, and `_nv020449rm` returns the eight-row engine table it matches types against. The
+//! installer `_nv003107rm` gives both to the Kepler chips. nouveau `nvkm/subdev/top/gk104.c`
+//! agrees.
 //!
 //! Decoding only. Nothing here reads or writes a register.
 use super::engine_discovery::{Chains, Error};
