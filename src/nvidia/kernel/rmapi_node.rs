@@ -7235,8 +7235,8 @@ pub unsafe extern "C" fn nv_rs_rmapi_gpu_minor(
 }
 
 /// The name stock prints as `Model:` in `/proc/driver/nvidia/gpus/<bdf>/information`
-/// (`rm_get_device_name`, see `nv_rs_core::hardware::device_name`). Returns the start of the
-/// name, which is static and not NUL-terminated, and stores its length in `*out_len`.
+/// (`rm_get_device_name`, see `nv_rs_core::hardware::device_name`), or the overlay name of a
+/// Kepler board (`procfs_model_name`). Returns the start of the name, which is static and not NUL-terminated, and stores its length in `*out_len`.
 ///
 /// # Safety
 /// `out_len` points to a writable `usize`.
@@ -7247,7 +7247,7 @@ pub unsafe extern "C" fn nv_rs_device_name(
     subdevice: u16,
     out_len: *mut usize,
 ) -> *const u8 {
-    let name = nv_rs_core::hardware::device_name(device, subvendor, subdevice);
+    let name = nv_rs_core::hardware::procfs_model_name(device, subvendor, subdevice);
     if !out_len.is_null() {
         unsafe { ptr::write_volatile(out_len, name.len()) };
     }

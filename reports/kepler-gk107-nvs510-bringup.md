@@ -94,6 +94,29 @@ to the already-loaded `nouveau`; `glstress` completed
 `iters=40 bad=0 sum=5477170.500000` on `NVE7`, the four DP connectors
 reappeared, and `0000:05:00.0` remained on `nvidia_rs` throughout.
 
+## Repeating the read-only check on another GK10x board
+
+These are the parameters of the NVS 510 run, for a host where no other GPU uses
+`nvidia_rs`. Only do this on a GPU that drives no display. Set `BDF` to the Kepler
+card: `hardware_inventory=1` applies to the whole module, so the default
+`pci_target=*` would let it claim every free GK10x card.
+
+```sh
+BDF=0000:01:00.0
+make modules
+echo "$BDF" | sudo tee /sys/bus/pci/drivers/nouveau/unbind
+sudo insmod kernel-open/nvidia_rs.ko pci_target=$BDF hardware_inventory=1 bringup=0 runtime_engines=0
+echo "$BDF" | sudo tee /sys/bus/pci/drivers/nvidia_rs/bind   # only if insmod did not bind it
+sudo timeout 10 sh -c ": < /dev/nvidia-rs-$BDF"              # expected: Operation not supported
+sudo dmesg | tail -n 300                                     # inventory, notes 4c470009/4c47000a
+echo "$BDF" | sudo tee /sys/bus/pci/drivers/nvidia_rs/unbind
+sudo rmmod nvidia_rs
+echo "$BDF" | sudo tee /sys/bus/pci/drivers/nouveau/bind
+```
+
+Notes `4c470009` and `4c47000a` are the low and high 32 bits of the measured size in
+bytes; 2 GiB is `0x80000000` / `0`. Both zero means that the sizing was refused.
+
 ## Validation notes
 
 - Offline: `sh tools/validate_all.sh --offline` passed on the final tree:
@@ -103,10 +126,8 @@ reappeared, and `0000:05:00.0` remained on `nvidia_rs` throughout.
   `make -C src/nvidia audit-codegen`, `check_native_codegen.py`, QEMU EDU
   guest and `--iommu` guest runs, and `test_result_gate.py`. Only the
   `--offline` live-control step and optional maintainer oracles were skipped.
-- A small guest-build fix is included (`tools/vm/build_guest_test.sh` copies
-  `acpi_power_adapter.h`; `tests/vm/edu_adapter_test.c` supplies the guest
-  `nv_rs_acpi_nvpcf_present` stub) so the required QEMU gate builds after the
-  ACPI procfs line added on master.
+- The offline results above are for the 2026-12-20 tree. The branch was rebased on
+  2026-12-23; the hardware run was not repeated on the rebased tree.
 - Hardware evidence is from the same tree built as the isolated test module
   described above; `nvidia_rs.ko` itself was not reloaded on the shared host.
 

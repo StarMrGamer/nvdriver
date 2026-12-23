@@ -202,9 +202,13 @@ pub const KEPLER_FBPA_CSTATUS_MB_MASK: u32 = MAXWELL_FBPA_CSTATUS_MB_MASK;
 /// Mirrors nouveau's GK104/GK107 path (`ramgf108.c::gf108_ram_probe_fbp_amount`
 /// and `ramgf100.c::gf100_ram_probe_fbpa_amount`): read FBP count `0x22438`,
 /// total FBPA count `0x2243c`, the floorsweep FBPA override bitmap `0x22554`
-/// (bit set = disabled), and each enabled partition's CSTATUS. 470.256.02 has
-/// no live register/table sizing path for GK107 (FB-HAL size slots are `0x56`
-/// stubs); on GK107 silicon probe #2 measured two 1024 MiB FBPAs = 2 GiB.
+/// (bit set = disabled), and each enabled partition's CSTATUS. In 470.256.02 the GK107
+/// FB-HAL size slots are `0x56` stubs, so static analysis found no sizing path for that
+/// chip. The driver does size GK208B from registers: a BAR0 trace posted on PR #2092 has it
+/// reading `0x22438`, `0x22554`, `0x22434` and `0x11020c`, but not `0x2243c`. No GK10x trace
+/// exists yet, so using `0x2243c` as the partition count rests on nouveau and on GK107
+/// silicon, where probe #2 measured two 1024 MiB FBPAs = 2 GiB. Recheck it before
+/// admitting GK208.
 /// Returns `None` on an unreadable/`0xbadf....` register, zero or absurd
 /// topology counts, or an empty sum; no synthetic fallback.
 pub fn read_kepler_fb_bytes(mut read32: impl FnMut(u32) -> Option<u32>) -> Option<u64> {

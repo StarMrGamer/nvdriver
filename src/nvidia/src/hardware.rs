@@ -413,6 +413,19 @@ pub fn device_name(device: u16, subvendor: u16, subdevice: u16) -> &'static str 
     "Unknown"
 }
 
+/// The `Model:` name for procfs: the Kepler overlay name, else [`device_name`].
+///
+/// The pinned 580.178.04 table lists GK10x boards only as legacy rows whose name pointer is
+/// null, so [`device_name`] answers `"(null)"` for a listed subsystem and `"Unknown"` for any
+/// other. It has to keep those answers (they are checked against the original function), so
+/// the overlay is applied here.
+pub fn procfs_model_name(device: u16, subvendor: u16, subdevice: u16) -> &'static str {
+    match kepler_product(device) {
+        Some(p) => p.name,
+        None => device_name(device, subvendor, subdevice),
+    }
+}
+
 /// Product listing is scope metadata, not proof the replacement can drive this GPU.
 pub fn product(device: u16, subvendor: u16, subdevice: u16) -> Option<&'static Product> {
     let mut generic = None;
@@ -455,10 +468,14 @@ pub fn product(device: u16, subvendor: u16, subdevice: u16) -> Option<&'static P
         .chain(KEPLER_PRODUCTS.iter())
         .find(|p| p.device == device)
 }
+fn kepler_product(device: u16) -> Option<&'static Product> {
+    KEPLER_PRODUCTS.iter().find(|p| p.device == device)
+}
+
 /// Returns true when `device` is in the 470.256.02-derived Kepler GK10x
 /// diagnostic-only overlay (not in the pinned 580.178.04 product matrix).
 pub fn is_kepler_device(device: u16) -> bool {
-    KEPLER_PRODUCTS.iter().any(|p| p.device == device)
+    kepler_product(device).is_some()
 }
 
 /// Original rm_is_supported_pci_device legacy blacklist. Unknown current IDs may pass.
@@ -473,9 +490,7 @@ pub fn pci_admitted(
     if class != 3 || subclass & 0xfd != 0 || vendor != 0x10de || device <= 0x1f {
         return false;
     }
-    if CMP_UNLOCK_PRODUCTS.iter().any(|p| p.device == device)
-        || KEPLER_PRODUCTS.iter().any(|p| p.device == device)
-    {
+    if CMP_UNLOCK_PRODUCTS.iter().any(|p| p.device == device) || is_kepler_device(device) {
         return true;
     }
     let index = &generated::LEGACY_INDEX;
@@ -1115,5 +1130,29 @@ mod tests {
         assert!(!runtime_chip_admitted(0, 0x0f << 24));
         assert!(!runtime_chip_admitted(0, (0x10 << 24) | (0x08 << 20)));
         assert!(!KEPLER_CHIPS.iter().any(|t| t.architecture != 0x0e));
+    }
+
+    #[test]
+    fn kepler_procfs_model_uses_the_overlay_name() {
+        // An exact legacy row and a subsystem the 580 table does not list.
+        assert_eq!(device_name(0x0ffd, 0x103c, 0x0967), "(null)");
+        assert_eq!(device_name(0x0ffd, 0xffff, 0xffff), "Unknown");
+        for (subvendor, subdevice) in [(0x103c, 0x0967), (0xffff, 0xffff)] {
+            assert_eq!(
+                procfs_model_name(0x0ffd, subvendor, subdevice),
+                "NVIDIA NVS 510"
+            );
+        }
+        // The overlay never hides a real 580 name.
+        for &(device, subvendor, subdevice, _) in &device_names::DEVICE_NAMES {
+            if is_kepler_device(device) {
+                assert_eq!(device_name(device, subvendor, subdevice), "(null)");
+            } else {
+                assert_eq!(
+                    procfs_model_name(device, subvendor, subdevice),
+                    device_name(device, subvendor, subdevice)
+                );
+            }
+        }
     }
 }
